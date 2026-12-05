@@ -1,0 +1,1951 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MACRO//FLOW — G10 Monetary Policy Divergence Terminal</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            terminal: {
+              bg: '#090d16',
+              panel: '#0f1623',
+              card: '#141d2e',
+              border: '#1e293b',
+              hover: '#1b263b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Custom scrollbar for institutional terminal feel */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #090d16;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+
+    /* Custom range slider styling */
+    input[type="range"].bias-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"].bias-slider::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f43f5e 0%, #475569 50%, #10b981 100%);
+    }
+    input[type="range"].bias-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -5px;
+      background-color: #f8fafc;
+      border: 2px solid #0f1623;
+      height: 16px;
+      width: 16px;
+      border-radius: 50%;
+      box-shadow: 0 0 8px rgba(0, 0, 0, 0.6);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].bias-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    /* Subtle pulse animation for live indicators */
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+    .animate-pulse-dot {
+      animation: pulse-dot 2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="bg-terminal-bg text-slate-200 font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200 min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container (Replaces alert) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Optional Group Access Gate Modal (for 15-50 closed group sharing) -->
+  <div id="access-gate-overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/95 p-4 backdrop-blur-md">
+    <div class="bg-terminal-panel border border-terminal-border w-full max-w-md rounded-2xl p-6 shadow-2xl">
+      <div class="mb-4 flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+          <i data-lucide="lock" class="h-5 w-5"></i>
+        </div>
+        <div>
+          <h2 class="text-base font-bold text-white">Closed Group Access</h2>
+          <p class="text-xs text-slate-400">Enter your team passcode to view the live MACRO//FLOW terminal.</p>
+        </div>
+      </div>
+      <form id="access-gate-form" onsubmit="unlockAccessGate(event)" class="space-y-3">
+        <input id="access-gate-input" type="password" placeholder="Enter group passcode"
+          class="w-full rounded-xl border border-terminal-border bg-terminal-bg px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none" />
+        <p id="access-gate-error" class="hidden text-xs text-rose-400">Incorrect passcode. Please try again.</p>
+        <button type="submit"
+          class="w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400">
+          Unlock Terminal
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Top Institutional Header Bar -->
+  <header class="sticky top-0 z-30 bg-terminal-panel/95 backdrop-blur-md border-b border-terminal-border px-4 lg:px-6 py-3">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-4">
+      <!-- Brand & Status -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-emerald-500/20 to-cyan-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
+          <i data-lucide="activity" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-mono font-bold text-base sm:text-lg tracking-tight text-white">MACRO<span class="text-emerald-400">//</span>FLOW</h1>
+            <span id="live-fx-pill" class="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse-dot"></span>
+              <span id="live-fx-status">SYNCING LIVE FX...</span>
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 hidden md:block">Monetary Policy Expectations, Inflation &amp; Labor Regime Screener</p>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center bg-terminal-bg p-1 rounded-xl border border-terminal-border overflow-x-auto max-w-full">
+        <button onclick="switchTab('overview')" id="tab-overview" class="nav-tab active flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-terminal-card text-white shadow-sm border border-slate-700/60">
+          <i data-lucide="layout-dashboard" class="w-4 h-4 text-emerald-400"></i>
+          <span>Divergence Matrix &amp; Screener</span>
+        </button>
+        <button onclick="switchTab('ai-workflow')" id="tab-ai-workflow" class="nav-tab flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-slate-200 transition-all">
+          <i data-lucide="sparkles" class="w-4 h-4 text-cyan-400"></i>
+          <span>AI Weekly Prompt &amp; Sync</span>
+        </button>
+        <button onclick="switchTab('catalysts')" id="tab-catalysts" class="nav-tab flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-slate-200 transition-all">
+          <i data-lucide="calendar-clock" class="w-4 h-4 text-amber-400"></i>
+          <span>Catalyst &amp; Invalidation Watch</span>
+        </button>
+      </nav>
+
+      <!-- Action Controls -->
+      <div class="flex items-center gap-2">
+        <select id="auto-refresh-select" onchange="setAutoRefresh(this.value)" title="Auto-refresh interval" class="hidden sm:block bg-terminal-card border border-terminal-border rounded-lg px-2 py-1.5 text-[11px] font-mono text-slate-300 focus:outline-none focus:border-emerald-500">
+          <option value="0">Manual FX</option>
+          <option value="5">Auto: 5m</option>
+          <option value="15" selected>Auto: 15m</option>
+        </select>
+        <button onclick="syncAllLiveData(true)" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition-colors" title="Sync Live FX Spot Rates">
+          <i data-lucide="radio" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Sync Live Data</span>
+        </button>
+        <button onclick="openRulebookModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-terminal-card hover:bg-terminal-hover text-slate-300 border border-terminal-border transition-colors" title="Framework Rules">
+          <i data-lucide="book-open" class="w-3.5 h-3.5 text-cyan-400"></i>
+          <span class="hidden sm:inline">Framework Rules</span>
+        </button>
+        <button onclick="resetToBaseline()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 transition-colors" title="Reset all central bank scores to baseline">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Reset Baseline</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 lg:px-6 py-6 space-y-6">
+
+    <!-- Top KPI Summary Strip -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="kpi-strip">
+      <!-- KPI 1: Most Hawkish -->
+      <div class="bg-terminal-panel border border-terminal-border rounded-xl p-4 flex flex-col justify-between relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-24 h-24 bg-emerald-500/5 rounded-bl-full pointer-events-none"></div>
+        <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+          <span class="font-medium uppercase tracking-wider">Most Hawkish Bank</span>
+          <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 font-mono text-[11px]">BULLISH CURRENCY</span>
+        </div>
+        <div class="flex items-baseline justify-between mt-1">
+          <div>
+            <div id="kpi-hawk-ccy" class="text-2xl font-bold font-mono text-white">NZD · RBNZ</div>
+            <div id="kpi-hawk-sub" class="text-xs text-slate-400 mt-0.5">Rate: 2.75% → +50 bps exp.</div>
+          </div>
+          <div id="kpi-hawk-score" class="text-xl font-bold font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 rounded-lg">+4.0</div>
+        </div>
+      </div>
+
+      <!-- KPI 2: Most Dovish -->
+      <div class="bg-terminal-panel border border-terminal-border rounded-xl p-4 flex flex-col justify-between relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-24 h-24 bg-rose-500/5 rounded-bl-full pointer-events-none"></div>
+        <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+          <span class="font-medium uppercase tracking-wider">Most Dovish Bank</span>
+          <span class="px-2 py-0.5 rounded bg-rose-500/10 text-rose-400 font-mono text-[11px]">BEARISH CURRENCY</span>
+        </div>
+        <div class="flex items-baseline justify-between mt-1">
+          <div>
+            <div id="kpi-dove-ccy" class="text-2xl font-bold font-mono text-white">CHF · SNB</div>
+            <div id="kpi-dove-sub" class="text-xs text-slate-400 mt-0.5">Rate: 0.00% → Hold / ZIRP</div>
+          </div>
+          <div id="kpi-dove-score" class="text-xl font-bold font-mono text-rose-400 bg-rose-500/10 border border-rose-500/30 px-2.5 py-1 rounded-lg">-3.5</div>
+        </div>
+      </div>
+
+      <!-- KPI 3: Widest Divergence Pair -->
+      <div class="bg-terminal-panel border border-terminal-border rounded-xl p-4 flex flex-col justify-between relative overflow-hidden cursor-pointer hover:border-cyan-500/40 transition-colors" onclick="openTopPairDrawer()">
+        <div class="absolute top-0 right-0 w-24 h-24 bg-cyan-500/5 rounded-bl-full pointer-events-none"></div>
+        <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+          <span class="font-medium uppercase tracking-wider">Widest Divergence Cross</span>
+          <span class="px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-400 font-mono text-[11px]">MAX SPREAD</span>
+        </div>
+        <div class="flex items-baseline justify-between mt-1">
+          <div>
+            <div id="kpi-top-pair" class="text-2xl font-bold font-mono text-white">LONG NZD/CHF</div>
+            <div id="kpi-top-pair-sub" class="text-xs text-slate-400 mt-0.5">Click to inspect execution plan</div>
+          </div>
+          <div id="kpi-top-spread" class="text-xl font-bold font-mono text-cyan-400 bg-cyan-500/10 border border-cyan-500/30 px-2.5 py-1 rounded-lg">7.5 pts</div>
+        </div>
+      </div>
+
+      <!-- KPI 4: High-Conviction Setups -->
+      <div class="bg-terminal-panel border border-terminal-border rounded-xl p-4 flex flex-col justify-between relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-24 h-24 bg-amber-500/5 rounded-bl-full pointer-events-none"></div>
+        <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+          <span class="font-medium uppercase tracking-wider">High-Conviction Setups</span>
+          <span class="px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 font-mono text-[11px]">SPREAD ≥ 4.5</span>
+        </div>
+        <div class="flex items-baseline justify-between mt-1">
+          <div>
+            <div id="kpi-active-count" class="text-2xl font-bold font-mono text-white">7 Pairs</div>
+            <div class="text-xs text-slate-400 mt-0.5">Forward policy gap active</div>
+          </div>
+          <div class="text-xs font-mono text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2.5 py-1.5 rounded-lg">
+            Expectations &gt; Spot Rate
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: DIVERGENCE MATRIX & PAIR SCREENER                              -->
+    <!-- ===================================================================== -->
+    <div id="view-overview" class="space-y-6">
+
+      <!-- Visual Spectrum Bar & Macro Principle Callout -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Live Hawkish-to-Dovish Spectrum Chart (7 cols) -->
+        <div class="lg:col-span-7 bg-terminal-panel border border-terminal-border rounded-xl p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                <i data-lucide="bar-chart-horizontal" class="w-4 h-4 text-emerald-400"></i>
+                G10 Forward Monetary Policy Spectrum
+              </h2>
+              <p class="text-xs text-slate-400">Ranked live from Most Dovish (-5.0) to Most Hawkish (+5.0) based on forward trajectory</p>
+            </div>
+            <div class="flex items-center gap-3 text-[11px] font-mono">
+              <span class="flex items-center gap-1 text-rose-400"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500"></span> Dovish / Cuts</span>
+              <span class="flex items-center gap-1 text-slate-400"><span class="w-2.5 h-2.5 rounded-sm bg-slate-500"></span> Neutral</span>
+              <span class="flex items-center gap-1 text-emerald-400"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span> Hawkish / Hikes</span>
+            </div>
+          </div>
+          <div id="spectrum-chart" class="space-y-2.5">
+            <!-- Rendered dynamically via JS -->
+          </div>
+        </div>
+
+        <!-- Auto-Screener: Top Policy Divergence Pairs (5 cols) -->
+        <div class="lg:col-span-5 bg-terminal-panel border border-terminal-border rounded-xl p-5 flex flex-col">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                <i data-lucide="crosshair" class="w-4 h-4 text-cyan-400"></i>
+                Top Divergence Pair Screener
+              </h2>
+              <p class="text-xs text-slate-400">Auto-paired widest policy gaps. Click any pair for execution plan.</p>
+            </div>
+            <select id="screener-filter" onchange="renderScreener()" class="bg-terminal-card border border-terminal-border text-xs text-slate-200 rounded-lg px-2.5 py-1.5 font-mono focus:outline-none focus:border-cyan-500">
+              <option value="all">All Top Crosses</option>
+              <option value="positive-carry">Positive Carry Only</option>
+              <option value="expectations-flip">Expectation Flip Setups</option>
+            </select>
+          </div>
+
+          <div id="pair-screener-list" class="space-y-2.5 overflow-y-auto max-h-[370px] pr-1 flex-1">
+            <!-- Rendered dynamically via JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Central Bank Policy Divergence Matrix Table -->
+      <div class="bg-terminal-panel border border-terminal-border rounded-xl overflow-hidden">
+        <div class="p-5 border-b border-terminal-border flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="text-base font-semibold text-white flex items-center gap-2">
+              <i data-lucide="landmark" class="w-4 h-4 text-emerald-400"></i>
+              G10 Central Bank Policy Matrix &amp; Live Bias Adjuster
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">
+              Drag the <span class="text-slate-200 font-medium">Forward Bias Slider</span> or adjust tone/labor regimes when new CPI or Jobs data drops to recalculate FX spreads immediately.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="bank-search" oninput="renderMatrix()" placeholder="Filter currency or bank..." class="bg-terminal-card border border-terminal-border rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500">
+            </div>
+            <select id="regime-filter" onchange="renderMatrix()" class="bg-terminal-card border border-terminal-border rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-emerald-500">
+              <option value="all">All Policy Stances</option>
+              <option value="hawkish">Hawkish (&gt; 0)</option>
+              <option value="dovish">Dovish (&lt; 0)</option>
+              <option value="shifting">Tone Shifting</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-terminal-bg/80 border-b border-terminal-border text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                <th class="py-3 px-4">Currency / Bank</th>
+                <th class="py-3 px-3">Spot Rate</th>
+                <th class="py-3 px-3">Last Decision</th>
+                <th class="py-3 px-4 min-w-[210px]">Forward Policy Bias (-5 to +5)</th>
+                <th class="py-3 px-3">Next 2 Mtgs Exp.</th>
+                <th class="py-3 px-3">Inflation (CPI)</th>
+                <th class="py-3 px-3">Labor Market</th>
+                <th class="py-3 px-4 min-w-[260px]">Forward Guidance &amp; Tone Shift</th>
+              </tr>
+            </thead>
+            <tbody id="cb-matrix-body" class="divide-y divide-terminal-border/70 text-xs">
+              <!-- Rendered dynamically via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: AI WEEKLY CENTRAL BANK PROMPT BUILDER & JSON SYNC              -->
+    <!-- ===================================================================== -->
+    <div id="view-ai-workflow" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left: Prompt Customizer (6 cols) -->
+        <div class="lg:col-span-6 bg-terminal-panel border border-terminal-border rounded-xl p-5 space-y-5">
+          <div>
+            <div class="flex items-center justify-between">
+              <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                <i data-lucide="bot" class="w-4 h-4 text-cyan-400"></i>
+                Weekly 10-Minute AI Central Bank Prompt Builder
+              </h2>
+              <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">WORKFLOW STEP 1–3</span>
+            </div>
+            <p class="text-xs text-slate-400 mt-1">
+              Customize which central banks and macro pillars to query. Copy the prompt into your AI assistant every weekend to score forward rate trajectories.
+            </p>
+          </div>
+
+          <!-- Bank Selection Pills -->
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-2">1. Select Central Banks to Audit</label>
+            <div id="prompt-bank-toggles" class="flex flex-wrap gap-2">
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
+
+          <!-- Pillar Focus Checkboxes -->
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-2">2. Include Macro Analysis Pillars</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <label class="flex items-center gap-2.5 p-2.5 rounded-lg bg-terminal-card border border-terminal-border cursor-pointer hover:border-slate-600">
+                <input type="checkbox" id="chk-guidance" checked onchange="generateAIPrompt()" class="rounded accent-cyan-500">
+                <span>Exact Forward Guidance &amp; Tone Shift</span>
+              </label>
+              <label class="flex items-center gap-2.5 p-2.5 rounded-lg bg-terminal-card border border-terminal-border cursor-pointer hover:border-slate-600">
+                <input type="checkbox" id="chk-pricing" checked onchange="generateAIPrompt()" class="rounded accent-cyan-500">
+                <span>OIS / Futures Rate Expectations (Next 2 Mtgs)</span>
+              </label>
+              <label class="flex items-center gap-2.5 p-2.5 rounded-lg bg-terminal-card border border-terminal-border cursor-pointer hover:border-slate-600">
+                <input type="checkbox" id="chk-macro3m" checked onchange="generateAIPrompt()" class="rounded accent-cyan-500">
+                <span>3-Month CPI &amp; Labor Market Trend Audit</span>
+              </label>
+              <label class="flex items-center gap-2.5 p-2.5 rounded-lg bg-terminal-card border border-terminal-border cursor-pointer hover:border-slate-600">
+                <input type="checkbox" id="chk-json" checked onchange="generateAIPrompt()" class="rounded accent-cyan-500">
+                <span>Request Terminal JSON Output for 1-Click Sync</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Generated Prompt Box -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-xs font-medium text-slate-300">3. Generated Copy-Paste Prompt</label>
+              <button onclick="copyPromptText()" class="flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold transition-colors">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                <span>Copy Prompt</span>
+              </button>
+            </div>
+            <textarea id="ai-prompt-output" rows="12" readonly class="w-full bg-terminal-bg border border-terminal-border rounded-xl p-3.5 font-mono text-xs text-slate-300 leading-relaxed focus:outline-none focus:border-cyan-500"></textarea>
+          </div>
+        </div>
+
+        <!-- Right: Live Terminal State Sync / Quick Note Updater (6 cols) -->
+        <div class="lg:col-span-6 bg-terminal-panel border border-terminal-border rounded-xl p-5 flex flex-col justify-between space-y-5">
+          <div class="space-y-4">
+            <div>
+              <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                <i data-lucide="refresh-cw" class="w-4 h-4 text-emerald-400"></i>
+                Live Terminal Data Sync &amp; Quick Macro Scenario Tester
+              </h2>
+              <p class="text-xs text-slate-400 mt-1">
+                Test how a sudden macro shock reshapes all FX divergence pairs, or paste JSON returned by your AI weekly audit to update the entire dashboard.
+              </p>
+            </div>
+
+            <!-- Preset Macro Shock Simulators -->
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-2">Simulate Real-World Macro Catalysts (One-Click Scenarios)</label>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button onclick="applyScenario('rba-crack')" class="text-left p-3 rounded-xl bg-terminal-card hover:bg-terminal-hover border border-terminal-border transition-all group">
+                  <div class="flex items-center justify-between text-xs font-semibold text-amber-400 group-hover:text-amber-300">
+                    <span>Case Study: RBA Labor Crack</span>
+                    <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+                  </div>
+                  <p class="text-[11px] text-slate-400 mt-1">AU unemployment jumps to 4.9% while RBNZ stays hawkish → flips AUD/NZD bearish despite 4.8% RBA rate.</p>
+                </button>
+                <button onclick="applyScenario('boj-hike')" class="text-left p-3 rounded-xl bg-terminal-card hover:bg-terminal-hover border border-terminal-border transition-all group">
+                  <div class="flex items-center justify-between text-xs font-semibold text-emerald-400 group-hover:text-emerald-300">
+                    <span>Scenario: BoJ Hawkish Wage Pivot</span>
+                    <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+                  </div>
+                  <p class="text-[11px] text-slate-400 mt-1">Tokyo Core CPI spikes &amp; BoJ signals +25 bps hike while Fed &amp; SNB hold/cut → JPY surges across crosses.</p>
+                </button>
+                <button onclick="applyScenario('fed-reaccel')" class="text-left p-3 rounded-xl bg-terminal-card hover:bg-terminal-hover border border-terminal-border transition-all group">
+                  <div class="flex items-center justify-between text-xs font-semibold text-cyan-400 group-hover:text-cyan-300">
+                    <span>Scenario: US Sticky CPI Re-acceleration</span>
+                    <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+                  </div>
+                  <p class="text-[11px] text-slate-400 mt-1">US Core CPI beats at 3.4% YoY; Fed drops cut guidance → USD/CHF &amp; USD/CAD long divergence widens.</p>
+                </button>
+                <button onclick="resetToBaseline()" class="text-left p-3 rounded-xl bg-terminal-card hover:bg-terminal-hover border border-terminal-border transition-all group">
+                  <div class="flex items-center justify-between text-xs font-semibold text-slate-300 group-hover:text-white">
+                    <span>Restore Baseline Macro Regime</span>
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                  </div>
+                  <p class="text-[11px] text-slate-400 mt-1">Reset all 8 central bank rates, CPI readings, labor statuses, and forward bias scores to default.</p>
+                </button>
+              </div>
+            </div>
+
+            <!-- JSON Import / Export Editor -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <label class="text-xs font-medium text-slate-300">Central Bank State JSON (Edit or Paste AI Output)</label>
+                <button onclick="loadCurrentJsonToEditor()" class="text-[11px] font-mono text-cyan-400 hover:underline">Load Current State</button>
+              </div>
+              <textarea id="json-sync-input" rows="8" placeholder='Paste JSON array of updated central banks here, e.g. [{"ccy":"AUD","bias":-2.0,"laborStatus":"Cracking","unemp":"4.9%"}]' class="w-full bg-terminal-bg border border-terminal-border rounded-xl p-3 font-mono text-xs text-slate-300 focus:outline-none focus:border-emerald-500"></textarea>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-end gap-3">
+            <button onclick="applyJsonUpdate()" class="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition-colors">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+              <span>Apply JSON Update to Terminal</span>
+            </button>
+      
+        </div>
+      </div>
+    </div>
+
+      <!-- Automated Group Feed & Hosting (15-50 Members) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 bg-terminal-panel border border-terminal-border rounded-xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                <i data-lucide="globe" class="w-4 h-4 text-emerald-400"></i>
+                Automated Shared Feeds (15–50 Group Sync)
+              </h2>
+              <p class="text-xs text-slate-400 mt-0.5">Live FX spot rates sync automatically from Frankfurter ECB API. Connect a shared Google Sheet CSV or JSON feed so all members see the exact same central bank updates.</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="space-y-1.5">
+              <label class="block text-xs font-medium text-slate-300">1. Google Sheets Published CSV URL</label>
+              <div class="flex gap-2">
+                <input id="sheet-csv-url" type="url" placeholder="https://docs.google.com/.../pub?output=csv" class="w-full bg-terminal-bg border border-terminal-border rounded-lg px-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+                <button onclick="loadSheetCsv()" class="shrink-0 px-3 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs">Sync</button>
+              </div>
+              <p class="text-[11px] text-slate-500 font-mono">Cols: ccy,rate,bias,next2Meetings,cpi,unemp,laborStatus,toneShift</p>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="block text-xs font-medium text-slate-300">2. Remote JSON Feed URL (GitHub / CDN)</label>
+              <div class="flex gap-2">
+                <input id="remote-json-url" type="url" placeholder="https://your-org.github.io/macro/data.json" class="w-full bg-terminal-bg border border-terminal-border rounded-lg px-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500" />
+                <button onclick="loadRemoteJson()" class="shrink-0 px-3 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-xs">Fetch</button>
+              </div>
+              <p class="text-[11px] text-slate-500">Auto-loads on startup once saved, or via <code>?feed=URL</code>.</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-terminal-border">
+            <button onclick="exportMacroJson()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-terminal-card hover:bg-terminal-hover text-slate-200 border border-terminal-border">
+              <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-400"></i>
+              <span>Export macro-data.json</span>
+            </button>
+            <button onclick="copyGitHubAction()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-terminal-card hover:bg-terminal-hover text-slate-200 border border-terminal-border">
+              <i data-lucide="copy" class="w-3.5 h-3.5 text-cyan-400"></i>
+              <span>Copy GitHub Actions Auto-Updater</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bg-terminal-panel border border-terminal-border rounded-xl p-5 space-y-4">
+          <div>
+            <h2 class="text-base font-semibold text-white flex items-center gap-2">
+              <i data-lucide="shield-check" class="w-4 h-4 text-amber-400"></i>
+              Hosting &amp; Closed Group Lock (15–50 Users)
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">Deploy this single HTML file for free and control group access.</p>
+          </div>
+
+          <div class="p-3 rounded-xl bg-terminal-card border border-terminal-border space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-xs font-semibold text-white">Group Passcode Gate</div>
+                <div class="text-[11px] text-slate-400">Prompt members for a passcode on open</div>
+              </div>
+              <label class="relative inline-flex cursor-pointer items-center">
+                <input id="toggle-passcode-gate" type="checkbox" onchange="togglePasscodeGate(this.checked)" class="peer sr-only" />
+                <div class="h-5 w-9 rounded-full bg-slate-700 after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition-all peer-checked:bg-emerald-500 peer-checked:after:translate-x-4"></div>
+              </label>
+            </div>
+            <div class="flex gap-2">
+              <input id="group-passcode-input" type="text" value="MACROFLOW2026" class="w-full bg-terminal-bg border border-terminal-border rounded-lg px-3 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-emerald-500" />
+              <button onclick="saveGroupPasscode()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200">Save</button>
+            </div>
+          </div>
+
+          <ol class="list-decimal pl-4 space-y-1 text-[11px] text-slate-400 leading-relaxed">
+            <li>Rename this file to <code class="text-slate-200">index.html</code> and push to a GitHub repo.</li>
+            <li>Turn on <strong class="text-slate-200">GitHub Pages</strong> or <strong class="text-slate-200">Cloudflare Pages</strong> (free).</li>
+            <li>For private 15–50 member login, enable <strong class="text-slate-200">Cloudflare Access</strong> (free up to 50 users via email OTP).</li>
+            <li>Paste your published Google Sheet CSV URL above so everyone sees live updates automatically.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: MACRO CATALYST & INVALIDATION WATCHLIST                        -->
+    <!-- ===================================================================== -->
+    <div id="view-catalysts" class="hidden space-y-6">
+      <div class="bg-terminal-panel border border-terminal-border rounded-xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
+          <div>
+            <h2 class="text-base font-semibold text-white flex items-center gap-2">
+              <i data-lucide="radar" class="w-4 h-4 text-amber-400"></i>
+              High-Impact CPI &amp; Labor Market Catalyst Watchlist
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">
+              Central banks react to <span class="text-slate-200 font-medium">inflation</span> and <span class="text-slate-200 font-medium">employment</span>. Track the exact data prints that confirm or invalidate your active divergence theses.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="catalyst-ccy-filter" onchange="renderCatalysts()" class="bg-terminal-card border border-terminal-border rounded-lg px-3 py-1.5 text-xs text-slate-200 font-mono">
+              <option value="ALL">All G10 Currencies</option>
+              <option value="AUD">AUD (RBA)</option>
+              <option value="NZD">NZD (RBNZ)</option>
+              <option value="USD">USD (Fed)</option>
+              <option value="CHF">CHF (SNB)</option>
+              <option value="JPY">JPY (BoJ)</option>
+              <option value="EUR">EUR (ECB)</option>
+              <option value="GBP">GBP (BoE)</option>
+              <option value="CAD">CAD (BoC)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="catalyst-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+          <!-- Rendered dynamically via JS -->
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- SLIDE-OVER DRAWER: PAIR DEEP-DIVE & TECHNICAL EXECUTION CHECKLIST       -->
+  <!-- ======================================================================= -->
+  <div id="pair-drawer-backdrop" onclick="closePairDrawer()" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-40 hidden transition-opacity"></div>
+  <aside id="pair-drawer" class="fixed top-0 right-0 h-full w-full max-w-2xl bg-terminal-panel border-l border-terminal-border z-50 transform translate-x-full transition-transform duration-300 flex flex-col shadow-2xl">
+    <!-- Drawer Header -->
+    <div class="px-6 py-4 border-b border-terminal-border flex items-center justify-between bg-terminal-bg/60">
+      <div class="flex items-center gap-3">
+        <span id="drawer-direction-badge" class="px-2.5 py-1 rounded-md font-mono font-bold text-xs bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">LONG</span>
+        <div>
+          <h3 id="drawer-pair-title" class="text-lg font-bold font-mono text-white">NZD/CHF</h3>
+          <p id="drawer-pair-subtitle" class="text-xs text-slate-400">RBNZ (Hawkish) vs. SNB (Dovish)</p>
+        </div>
+      </div>
+      <button onclick="closePairDrawer()" class="p-2 rounded-lg bg-terminal-card hover:bg-terminal-hover text-slate-400 hover:text-white transition-colors">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <!-- Drawer Scrollable Content -->
+    <div id="drawer-content" class="flex-1 overflow-y-auto p-6 space-y-6">
+      <!-- Populated dynamically via JS -->
+    </div>
+  </aside>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL: FRAMEWORK METHODOLOGY & EXECUTION RULES                          -->
+  <!-- ======================================================================= -->
+  <div id="rulebook-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-terminal-panel border border-terminal-border rounded-2xl max-w-2xl w-full p-6 space-y-5 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-terminal-border pb-3">
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <i data-lucide="compass" class="w-5 h-5 text-emerald-400"></i>
+          Monetary Policy Divergence Framework — Core Principles
+        </h3>
+        <button onclick="closeRulebookModal()" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-slate-300 leading-relaxed">
+        <div class="p-3.5 rounded-xl bg-terminal-card border border-terminal-border">
+          <div class="font-semibold text-emerald-400 mb-1">1. Pair Strongest vs. Weakest</div>
+          <p class="text-slate-400">Never pair two hawkish or two dovish banks together. Maximum trend cleanliness comes from pairing a tightening central bank against an easing/ZIRP bank.</p>
+        </div>
+        <div class="p-3.5 rounded-xl bg-terminal-card border border-terminal-border">
+          <div class="font-semibold text-cyan-400 mb-1">2. Expectations &gt; Spot Rates</div>
+          <p class="text-slate-400">Currencies reprice on where interest rates are going next—not where they sit today. A high-rate currency can sell off sharply once labor cracks and cuts get priced in.</p>
+        </div>
+        <div class="p-3.5 rounded-xl bg-terminal-card border border-terminal-border">
+          <div class="font-semibold text-amber-400 mb-1">3. Two Data Pillars Only</div>
+          <p class="text-slate-400">Ignore noisy secondary headlines. Central banks move rates based on two core mandates: <strong class="text-slate-200">Inflation (CPI)</strong> and the <strong class="text-slate-200">Labor Market</strong>.</p>
+        </div>
+        <div class="p-3.5 rounded-xl bg-terminal-card border border-terminal-border">
+          <div class="font-semibold text-rose-400 mb-1">4. Fundamentals = Bias, Technicals = Entry</div>
+          <p class="text-slate-400">Never chase extended candles. Wait for a pullback into a higher-timeframe S/R flip zone with price-action confirmation (engulfing/pin bar) targeting 1:3 to 1:5+ R:R.</p>
+        </div>
+      </div>
+      <div class="flex justify-end">
+        <button onclick="closeRulebookModal()" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- JAVASCRIPT APPLICATION ENGINE                                           -->
+  <!-- ======================================================================= -->
+  <script>
+    // -------------------------------------------------------------------------
+    // 1. BASELINE G10 CENTRAL BANK MACRO DATASET
+    // -------------------------------------------------------------------------
+    const BASELINE_BANKS = [
+      {
+        ccy: 'USD',
+        bank: 'Fed',
+        fullName: 'Federal Reserve',
+        rate: 3.88,
+        projected6mRate: 4.63,
+        lastDecision: 'Hike +25 bps (Sep)',
+        bias: 4.0,
+        next2Meetings: '100% Hike (Dec 9)',
+        cpi: 'N/A',
+        cpiDir: 'up',
+        unemp: 'N/A',
+        laborStatus: 'Tight',
+        toneShift: 'More Hawkish',
+        quote: 'Target range at 3.75-4.00%; market pricing 100% odds of a December 9 rate hike amid sticky inflation.',
+        invalidation: 'Fed pauses unexpectedly on Dec 9 or US labor data deteriorates sharply.'
+      },
+      {
+        ccy: 'GBP',
+        bank: 'BoE',
+        fullName: 'Bank of England',
+        rate: 4.00,
+        projected6mRate: 4.50,
+        lastDecision: 'Hike +25 bps (Nov)',
+        bias: 3.5,
+        next2Meetings: '82% Hike (Dec 17)',
+        cpi: '3.4%',
+        cpiDir: 'up',
+        unemp: 'N/A',
+        laborStatus: 'Tight',
+        toneShift: 'More Hawkish',
+        quote: 'UK inflation at 3.4% and strong 1H26 growth keep BoE in active tightening mode into Dec 17.',
+        invalidation: 'UK CPI drops below 2.5% or MPC votes to hold at 4.00%.'
+      },
+      {
+        ccy: 'EUR',
+        bank: 'ECB',
+        fullName: 'European Central Bank',
+        rate: 2.50,
+        projected6mRate: 3.13,
+        lastDecision: 'Hike +25 bps (Sep)',
+        bias: 3.0,
+        next2Meetings: '91% Hike (Dec 17)',
+        cpi: '4.3%',
+        cpiDir: 'up',
+        unemp: 'N/A',
+        laborStatus: 'Cooling',
+        toneShift: 'More Hawkish',
+        quote: 'Eurozone CPI at 4.3% keeps ECB policymakers backing another December rate increase.',
+        invalidation: 'Eurozone HICP reverses below 2.8% or ECB signals a pause.'
+      },
+      {
+        ccy: 'CAD',
+        bank: 'BoC',
+        fullName: 'Bank of Canada',
+        rate: 2.50,
+        projected6mRate: 3.00,
+        lastDecision: 'Hike +25 bps (Oct)',
+        bias: 2.5,
+        next2Meetings: '87% Hike (Dec 9)',
+        cpi: '2.1%',
+        cpiDir: 'flat',
+        unemp: 'N/A',
+        laborStatus: 'Tight',
+        toneShift: 'More Hawkish',
+        quote: 'Markets price 87% probability of another BoC hike at the December 9 meeting.',
+        invalidation: 'BoC holds at 2.50% and shifts to neutral guidance.'
+      },
+      {
+        ccy: 'JPY',
+        bank: 'BoJ',
+        fullName: 'Bank of Japan',
+        rate: 1.25,
+        projected6mRate: 1.75,
+        lastDecision: 'Hike +25 bps (Sep)',
+        bias: 2.0,
+        next2Meetings: '61-95% Hike (Dec 17)',
+        cpi: 'N/A',
+        cpiDir: 'up',
+        unemp: 'N/A',
+        laborStatus: 'Tight',
+        toneShift: 'More Hawkish',
+        quote: 'Second 25 bps hike of 2026 brought policy rate to 1.25% with further normalization priced.',
+        invalidation: 'BoJ delays Dec 17 hike or signals terminal rate cap at 1.25%.'
+      },
+      {
+        ccy: 'AUD',
+        bank: 'RBA',
+        fullName: 'Reserve Bank of Australia',
+        rate: 4.85,
+        projected6mRate: 4.60,
+        lastDecision: 'Hike +25 bps (Nov)',
+        bias: 1.0,
+        next2Meetings: 'Hold (Dec 7)',
+        cpi: '3.7%',
+        cpiDir: 'flat',
+        unemp: 'N/A',
+        laborStatus: 'Tight',
+        toneShift: 'Unchanged',
+        quote: 'Highest G10 cash rate at 4.85% (+1.15% real rate); priced for a steady hold on Dec 7.',
+        invalidation: 'RBA delivers a surprise cut or signals dovish easing cycle.'
+      },
+      {
+        ccy: 'NZD',
+        bank: 'RBNZ',
+        fullName: 'Reserve Bank of New Zealand',
+        rate: 2.75,
+        projected6mRate: 2.75,
+        lastDecision: 'Hike +25 bps (Sep)',
+        bias: 0.5,
+        next2Meetings: 'Hold / Watch',
+        cpi: '3.7%',
+        cpiDir: 'flat',
+        unemp: 'N/A',
+        laborStatus: 'Cooling',
+        toneShift: 'Unchanged',
+        quote: 'Cash rate at 2.75% against 3.7% CPI (-0.96% real rate); lagging Fed/BoE tightening pace.',
+        invalidation: 'RBNZ signals renewed +50 bps tightening cycle.'
+      },
+      {
+        ccy: 'CHF',
+        bank: 'SNB',
+        fullName: 'Swiss National Bank',
+        rate: 0.00,
+        projected6mRate: 0.25,
+        lastDecision: 'Hold (0.00% ZIRP)',
+        bias: -2.5,
+        next2Meetings: '0.00% Base (Dec 10)',
+        cpi: '1.5%',
+        cpiDir: 'flat',
+        unemp: 'N/A',
+        laborStatus: 'Cooling',
+        toneShift: 'Unchanged',
+        quote: 'Lowest G10 policy rate at 0.00% (-1.46% real rate), keeping CHF as the primary funding leg.',
+        invalidation: 'SNB surprises with an aggressive +50 bps hike off 0.00%.'
+      }
+    ];
+
+    // Macro Catalyst Watchlist Dataset
+    const CATALYST_EVENTS = [
+      {
+        ccy: 'AUD',
+        bank: 'RBA',
+        event: 'AU Employment Change & Unemployment Rate',
+        timing: 'Next Thu · 01:30 UTC',
+        consensus: '4.9% Unemp / +12k Jobs',
+        confirmPrint: 'Unemp ≥ 4.9% or Jobs < +10k → Confirms RBA pivot from 4.80% peak toward cuts (Bearish AUD).',
+        invalidatePrint: 'Unemp drops ≤ 4.5% & Jobs > +35k → Delays rate cut pricing, triggers short-squeeze in AUD.'
+      },
+      {
+        ccy: 'NZD',
+        bank: 'RBNZ',
+        event: 'NZ Quarterly CPI (YoY) & Non-Tradables',
+        timing: 'Next Tue · 22:45 UTC',
+        consensus: '3.1% YoY',
+        confirmPrint: 'CPI ≥ 3.1% → Locks in RBNZ +25/+50 bps hike trajectory from 2.75% (Bullish NZD).',
+        invalidatePrint: 'CPI ≤ 2.5% → Removes urgency for RBNZ hikes, narrowing AUD/NZD divergence.'
+      },
+      {
+        ccy: 'CHF',
+        bank: 'SNB',
+        event: 'Swiss CPI (YoY) & Sight Deposits',
+        timing: 'Mon · 07:30 UTC',
+        consensus: '0.7% YoY',
+        confirmPrint: 'CPI ≤ 0.8% → Keeps SNB pinned at 0.00% ZIRP; ideal funding currency for carry & divergence longs.',
+        invalidatePrint: 'CPI ≥ 1.4% → Reduces SNB dovishness and curbs CHF selling.'
+      },
+      {
+        ccy: 'JPY',
+        bank: 'BoJ',
+        event: 'Tokyo Core CPI & Labor Cash Earnings',
+        timing: 'Fri · 23:30 UTC',
+        consensus: '2.6% YoY / +3.1% Wages',
+        confirmPrint: 'Core CPI ≥ 2.5% & Wages > 3.0% → Validates next BoJ +25 bps rate hike (Bullish JPY).',
+        invalidatePrint: 'Core CPI < 2.0% → Pushes BoJ normalization further out into next quarter.'
+      },
+      {
+        ccy: 'USD',
+        bank: 'Fed',
+        event: 'US Non-Farm Payrolls & Core CPI',
+        timing: 'Fri · 13:30 UTC',
+        consensus: '+165k NFP / 2.9% Core CPI',
+        confirmPrint: 'NFP > 150k & Core CPI ≥ 2.9% → Keeps Fed on hawkish hold at 4.25% (Bullish USD vs. Dovish FX).',
+        invalidatePrint: 'NFP < 95k & Unemp ≥ 4.3% → Forces market to price aggressive Fed cuts.'
+      },
+      {
+        ccy: 'CAD',
+        bank: 'BoC',
+        event: 'Canada Labour Force Survey & Core CPI',
+        timing: 'Fri · 13:30 UTC',
+        consensus: '6.6% Unemp / 1.9% CPI',
+        confirmPrint: 'Unemp ≥ 6.6% → Confirms BoC easing cycle toward 2.50% (Bearish CAD).',
+        invalidatePrint: 'Unemp ≤ 6.2% & CPI > 2.4% → Pauses BoC rate cuts.'
+      },
+      {
+        ccy: 'EUR',
+        bank: 'ECB',
+        event: 'Eurozone Flash HICP Inflation',
+        timing: 'Wed · 10:00 UTC',
+        consensus: '2.1% YoY',
+        confirmPrint: 'HICP ≤ 2.1% → Keeps ECB on steady -25 bps cut path toward 2.00% neutral rate.',
+        invalidatePrint: 'Services HICP sticky > 4.0% → Slows pace of ECB cuts.'
+      },
+      {
+        ccy: 'GBP',
+        bank: 'BoE',
+        event: 'UK CPI & Average Weekly Earnings',
+        timing: 'Wed · 07:00 UTC',
+        consensus: '2.7% CPI / 5.2% Wages',
+        confirmPrint: 'Wages > 5.0% → Keeps BoE cautious on cuts relative to ECB/SNB.',
+        invalidatePrint: 'Services CPI drops sharply < 3.8% → Opens door to faster BoE easing.'
+      }
+    ];
+
+    // Standard FX pair ordering convention for clean institutional tickers
+    const FX_PRIORITY = ['EUR', 'GBP', 'AUD', 'NZD', 'USD', 'CAD', 'CHF', 'JPY'];
+
+    // Application State
+    let banksState = [];
+    let selectedPromptBanks = ['Fed', 'ECB', 'BoE', 'BoJ', 'RBA', 'RBNZ', 'BoC', 'SNB'];
+    let activeDrawerPair = null;
+    let checklistState = {}; // keyed by pair ticker
+    let usdSpotRates = { EUR: 0.917, GBP: 0.785, JPY: 160.95, CHF: 0.882, CAD: 1.405, AUD: 1.538, NZD: 1.695 };
+    let usdRates30dAgo = {};
+    let autoRefreshTimer = null;
+
+    function safeGet(k, fb = null) { try { return localStorage.getItem(k) ?? fb; } catch { return fb; } }
+    function safeSet(k, v) { try { localStorage.setItem(k, v); } catch {} }
+
+    function getLiveCross(base, quote, rateMap) {
+      const rb = base === 'USD' ? 1 : rateMap[base];
+      const rq = quote === 'USD' ? 1 : rateMap[quote];
+      if (!rb || !rq) return null;
+      return rq / rb;
+    }
+
+    async function fetchLiveFX(showNotice = false) {
+      const statusEl = document.getElementById('live-fx-status');
+      if (statusEl) statusEl.textContent = 'SYNCING LIVE FX...';
+      try {
+        const symbols = 'EUR,GBP,JPY,CHF,CAD,AUD,NZD';
+        const today = new Date();
+        const past = new Date(today.getTime() - 32 * 24 * 60 * 60 * 1000);
+        const fmt = d => d.toISOString().slice(0, 10);
+        const [latestRes, histRes] = await Promise.all([
+          fetch(`https://api.frankfurter.dev/v1/latest?base=USD&symbols=${symbols}`),
+          fetch(`https://api.frankfurter.dev/v1/${fmt(past)}..${fmt(today)}?base=USD&symbols=${symbols}`)
+        ]);
+        if (!latestRes.ok) throw new Error('HTTP ' + latestRes.status);
+        const latest = await latestRes.json();
+        usdSpotRates = { ...usdSpotRates, ...latest.rates, USD: 1 };
+        if (histRes.ok) {
+          const hist = await histRes.json();
+          const dates = Object.keys(hist.rates || {}).sort();
+          if (dates.length > 0) usdRates30dAgo = { ...hist.rates[dates[0]], USD: 1 };
+        }
+        if (statusEl) statusEl.textContent = `LIVE FX · ${latest.date}`;
+        renderScreener();
+        if (activeDrawerPair) openPairDrawer(activeDrawerPair, true);
+        if (showNotice) showToast(`Live ECB FX rates synced (${latest.date})`, 'success');
+      } catch (e) {
+        if (statusEl) statusEl.textContent = 'BASELINE MODE (OFFLINE)';
+        if (showNotice) showToast('Could not reach live FX API; using cached rates.', 'error');
+      }
+    }
+
+    async function syncAllLiveData(showNotice = false) {
+      await fetchLiveFX(showNotice);
+      const sheetUrl = document.getElementById('sheet-csv-url')?.value.trim();
+      const jsonUrl = document.getElementById('remote-json-url')?.value.trim();
+      if (sheetUrl) {
+        await loadSheetCsv(!showNotice);
+      } else if (jsonUrl) {
+        await loadRemoteJson(!showNotice);
+      } else if (window.location.protocol.startsWith('http')) {
+        // Auto-check ./data/macro-data.json when hosted on GitHub Pages / Netlify / Cloudflare
+        try {
+          const res = await fetch('./data/macro-data.json?t=' + Date.now());
+          if (res.ok) {
+            const data = await res.json();
+            const arr = Array.isArray(data) ? data : data.banks;
+            if (Array.isArray(arr)) {
+              arr.forEach(item => {
+                const target = banksState.find(b => b.ccy === item.ccy || b.bank === item.bank);
+                if (target) Object.assign(target, item);
+              });
+              saveState();
+              renderAll();
+              if (showNotice) showToast('Synced hosted ./data/macro-data.json!', 'success');
+            }
+          }
+        } catch {}
+      }
+    }
+
+    function setAutoRefresh(minsStr) {
+      const m = parseInt(minsStr, 10) || 0;
+      if (autoRefreshTimer) clearInterval(autoRefreshTimer);
+      if (m > 0) autoRefreshTimer = setInterval(() => syncAllLiveData(false), m * 60 * 1000);
+      showToast(m ? `Auto-refresh set to ${m} min` : 'Auto-refresh paused', 'info');
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. INITIALIZATION & STORAGE
+    // -------------------------------------------------------------------------
+    function initApp() {
+      const saved = safeGet('macroflow_banks_v2');
+      if (saved) {
+        try { banksState = JSON.parse(saved); } catch { banksState = JSON.parse(JSON.stringify(BASELINE_BANKS)); }
+      } else {
+        banksState = JSON.parse(JSON.stringify(BASELINE_BANKS));
+      }
+
+      const savedChecks = safeGet('macroflow_checks_v1');
+      if (savedChecks) {
+        try { checklistState = JSON.parse(savedChecks); } catch { checklistState = {}; }
+      }
+
+      // Restore Group Feed URLs & Passcode Gate
+      const savedSheet = safeGet('macroflow_sheet_url', '');
+      const savedJson = safeGet('macroflow_json_url', '');
+      const sheetInput = document.getElementById('sheet-csv-url');
+      const jsonInput = document.getElementById('remote-json-url');
+      if (sheetInput) sheetInput.value = savedSheet;
+      if (jsonInput) jsonInput.value = savedJson;
+
+      const gateEnabled = safeGet('macroflow_gate_enabled', 'false') === 'true';
+      const gatePass = safeGet('macroflow_gate_pass', 'MACROFLOW2026');
+      const gateChk = document.getElementById('toggle-passcode-gate');
+      const gatePassInput = document.getElementById('group-passcode-input');
+      if (gateChk) gateChk.checked = gateEnabled;
+      if (gatePassInput) gatePassInput.value = gatePass;
+      if (gateEnabled) {
+        const ov = document.getElementById('access-gate-overlay');
+        if (ov) { ov.classList.remove('hidden'); ov.classList.add('flex'); }
+      }
+
+      renderAll();
+      initPromptToggles();
+      generateAIPrompt();
+      loadCurrentJsonToEditor();
+      lucide.createIcons();
+      fetchLiveFX(false);
+      setAutoRefresh('15');
+
+      // Auto-sync shared group feed if configured via URL (?feed=...) or saved
+      const params = new URLSearchParams(window.location.search);
+      const feedParam = params.get('feed');
+      if (feedParam && jsonInput) {
+        jsonInput.value = feedParam;
+        loadRemoteJson(true);
+      } else if (savedSheet) {
+        loadSheetCsv(true);
+      } else if (savedJson) {
+        loadRemoteJson(true);
+      }
+    }
+
+    function saveState() {
+      safeSet('macroflow_banks_v2', JSON.stringify(banksState));
+    }
+
+    function saveChecklistState() {
+      safeSet('macroflow_checks_v1', JSON.stringify(checklistState));
+    }
+
+    function renderAll() {
+      updateKPIs();
+      renderSpectrumChart();
+      renderScreener();
+      renderMatrix();
+      renderCatalysts();
+      lucide.createIcons();
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. PAIR DIVERGENCE CALCULATION ENGINE
+    // -------------------------------------------------------------------------
+    function computeDivergencePairs() {
+      const pairs = [];
+      for (let i = 0; i < banksState.length; i++) {
+        for (let j = i + 1; j < banksState.length; j++) {
+          const b1 = banksState[i];
+          const b2 = banksState[j];
+          const diff = b1.bias - b2.bias;
+          const absSpread = Math.abs(diff);
+          if (absSpread < 2.0) continue; // Filter out noise / converging banks
+
+          const strongBank = diff >= 0 ? b1 : b2;
+          const weakBank = diff >= 0 ? b2 : b1;
+
+          // Format standard FX ticker (e.g., AUD/NZD, USD/CHF, NZD/JPY)
+          const idxStrong = FX_PRIORITY.indexOf(strongBank.ccy);
+          const idxWeak = FX_PRIORITY.indexOf(weakBank.ccy);
+
+          let baseBank, quoteBank, direction;
+          if (idxStrong < idxWeak) {
+            baseBank = strongBank;
+            quoteBank = weakBank;
+            direction = 'LONG';
+          } else {
+            baseBank = weakBank;
+            quoteBank = strongBank;
+            direction = 'SHORT';
+          }
+
+          const ticker = `${baseBank.ccy}/${quoteBank.ccy}`;
+          // Carry differential in favor of the trade direction
+          const rawRateDiff = strongBank.rate - weakBank.rate;
+          const forwardRateDiff = strongBank.projected6mRate - weakBank.projected6mRate;
+          const isExpectationFlip = rawRateDiff < 0 && forwardRateDiff > -1.5; // e.g., AUD/NZD where spot rate favors weak bank, but forward trajectory favors strong bank
+
+          pairs.push({
+            ticker,
+            direction,
+            baseBank,
+            quoteBank,
+            strongBank,
+            weakBank,
+            spread: Number(absSpread.toFixed(1)),
+            carryDiff: Number(rawRateDiff.toFixed(2)),
+            forwardDiff: Number(forwardRateDiff.toFixed(2)),
+            isExpectationFlip
+          });
+        }
+      }
+
+      // Sort widest spread first
+      return pairs.sort((a, b) => b.spread - a.spread);
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. KPI CARDS & SPECTRUM RENDERING
+    // -------------------------------------------------------------------------
+    function updateKPIs() {
+      const sorted = [...banksState].sort((a, b) => b.bias - a.bias);
+      const hawk = sorted[0];
+      const dove = sorted[sorted.length - 1];
+      const pairs = computeDivergencePairs();
+      const topPair = pairs[0];
+      const highConviction = pairs.filter(p => p.spread >= 4.5);
+
+      document.getElementById('kpi-hawk-ccy').textContent = `${hawk.ccy} · ${hawk.bank}`;
+      document.getElementById('kpi-hawk-sub').textContent = `Rate: ${hawk.rate.toFixed(2)}% → ${hawk.next2Meetings}`;
+      document.getElementById('kpi-hawk-score').textContent = `${hawk.bias > 0 ? '+' : ''}${hawk.bias.toFixed(1)}`;
+
+      document.getElementById('kpi-dove-ccy').textContent = `${dove.ccy} · ${dove.bank}`;
+      document.getElementById('kpi-dove-sub').textContent = `Rate: ${dove.rate.toFixed(2)}% → ${dove.next2Meetings}`;
+      document.getElementById('kpi-dove-score').textContent = `${dove.bias > 0 ? '+' : ''}${dove.bias.toFixed(1)}`;
+
+      if (topPair) {
+        document.getElementById('kpi-top-pair').textContent = `${topPair.direction} ${topPair.ticker}`;
+        document.getElementById('kpi-top-pair-sub').textContent = `${topPair.strongBank.bank} (+${topPair.strongBank.bias}) vs ${topPair.weakBank.bank} (${topPair.weakBank.bias})`;
+        document.getElementById('kpi-top-spread').textContent = `${topPair.spread.toFixed(1)} pts`;
+      }
+
+      document.getElementById('kpi-active-count').textContent = `${highConviction.length} Pairs`;
+    }
+
+    function renderSpectrumChart() {
+      const container = document.getElementById('spectrum-chart');
+      const sorted = [...banksState].sort((a, b) => b.bias - a.bias);
+
+      container.innerHTML = sorted.map(b => {
+        const isPos = b.bias >= 0;
+        const pct = Math.min(100, (Math.abs(b.bias) / 5) * 100);
+        const scoreStr = `${b.bias > 0 ? '+' : ''}${b.bias.toFixed(1)}`;
+
+        return `
+          <div class="group flex items-center gap-3 text-xs">
+            <div class="w-24 shrink-0 flex items-center justify-between font-mono">
+              <span class="font-bold text-white">${b.ccy}</span>
+              <span class="text-slate-400 text-[11px]">${b.bank}</span>
+            </div>
+
+            <!-- Diverging Center-Zero Bar -->
+            <div class="flex-1 h-6 bg-terminal-bg rounded-md border border-terminal-border/80 relative flex items-center px-1">
+              <!-- Center Zero Line -->
+              <div class="absolute left-1/2 top-0 bottom-0 w-px bg-slate-600 z-10"></div>
+
+              <!-- Left Half (Dovish -5 to 0) -->
+              <div class="w-1/2 h-full flex justify-end items-center pr-0.5">
+                ${!isPos && b.bias !== 0 ? `
+                  <div style="width: ${pct}%" class="h-3.5 rounded-l bg-gradient-to-l from-rose-500/80 to-rose-400 transition-all duration-300"></div>
+                ` : ''}
+              </div>
+
+              <!-- Right Half (Hawkish 0 to +5) -->
+              <div class="w-1/2 h-full flex justify-start items-center pl-0.5">
+                ${isPos && b.bias !== 0 ? `
+                  <div style="width: ${pct}%" class="h-3.5 rounded-r bg-gradient-to-r from-emerald-500/80 to-emerald-400 transition-all duration-300"></div>
+                ` : ''}
+              </div>
+            </div>
+
+            <div class="w-28 shrink-0 flex items-center justify-end gap-2 font-mono">
+              <span class="text-[11px] text-slate-400">${b.rate.toFixed(2)}%</span>
+              <span class="w-11 text-right font-bold ${b.bias > 0 ? 'text-emerald-400' : b.bias < 0 ? 'text-rose-400' : 'text-slate-400'}">${scoreStr}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. TOP DIVERGENCE PAIR SCREENER
+    // -------------------------------------------------------------------------
+    function renderScreener() {
+      const filter = document.getElementById('screener-filter').value;
+      const container = document.getElementById('pair-screener-list');
+      let pairs = computeDivergencePairs();
+
+      if (filter === 'positive-carry') {
+        pairs = pairs.filter(p => p.carryDiff > 0);
+      } else if (filter === 'expectations-flip') {
+        pairs = pairs.filter(p => p.isExpectationFlip);
+      }
+
+      if (pairs.length === 0) {
+        container.innerHTML = `<div class="text-xs text-slate-500 text-center py-8">No pairs match the selected filter criteria.</div>`;
+        return;
+      }
+
+      container.innerHTML = pairs.slice(0, 10).map(p => {
+        const isLong = p.direction === 'LONG';
+        const dirBadge = isLong
+          ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+          : 'bg-rose-500/15 text-rose-400 border-rose-500/30';
+
+        const carryBadge = p.carryDiff >= 0
+          ? `<span class="text-emerald-400">+${p.carryDiff.toFixed(2)}% Carry</span>`
+          : `<span class="text-amber-400">${p.carryDiff.toFixed(2)}% (Exp. Flip)</span>`;
+
+        return `
+          <div onclick="openPairDrawer('${p.ticker}')" class="p-3 rounded-xl bg-terminal-card hover:bg-terminal-hover border border-terminal-border hover:border-cyan-500/40 cursor-pointer transition-all group">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="px-2 py-0.5 rounded font-mono font-bold text-[11px] border ${dirBadge}">${p.direction}</span>
+                <span class="font-mono font-bold text-sm text-white group-hover:text-cyan-300 transition-colors">${p.ticker}</span>
+                ${p.isExpectationFlip ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-amber-500/15 text-amber-300 border border-amber-500/30" title="Spot rate favors weak bank, but forward expectations flipped!">EXPECTATION PIVOT</span>` : ''}
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="font-mono font-bold text-xs text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded border border-cyan-500/20">Spread: ${p.spread.toFixed(1)}</span>
+                <i data-lucide="chevron-right" class="w-4 h-4 text-slate-500 group-hover:text-cyan-400 transition-colors"></i>
+              </div>
+            </div>
+            <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+              <span>Long <strong class="text-emerald-400">${p.strongBank.ccy}</strong> (${p.strongBank.bank}) vs Short <strong class="text-rose-400">${p.weakBank.ccy}</strong> (${p.weakBank.bank})</span>
+              <div class="flex items-center gap-2 font-mono">
+                ${(() => {
+                  const spot = getLiveCross(p.baseBank.ccy, p.quoteBank.ccy, usdSpotRates);
+                  const s30 = getLiveCross(p.baseBank.ccy, p.quoteBank.ccy, usdRates30dAgo);
+                  const dec = p.quoteBank.ccy === 'JPY' ? 2 : 4;
+                  const chg = spot && s30 ? ((spot - s30) / s30) * 100 : null;
+                  const spotTxt = spot ? `<span class="text-slate-200">${spot.toFixed(dec)}</span>` : '';
+                  const chgTxt = chg !== null ? `<span class="${chg >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${chg >= 0 ? '+' : ''}${chg.toFixed(2)}% 30d)</span>` : '';
+                  return spotTxt ? `${spotTxt} ${chgTxt} · ` : '';
+                })()}
+                ${carryBadge}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. INTERACTIVE CENTRAL BANK MATRIX TABLE
+    // -------------------------------------------------------------------------
+    function renderMatrix() {
+      const search = document.getElementById('bank-search').value.toLowerCase();
+      const regime = document.getElementById('regime-filter').value;
+      const tbody = document.getElementById('cb-matrix-body');
+
+      const filtered = banksState.filter(b => {
+        const matchesSearch = b.ccy.toLowerCase().includes(search) || b.bank.toLowerCase().includes(search) || b.fullName.toLowerCase().includes(search);
+        if (!matchesSearch) return false;
+        if (regime === 'hawkish') return b.bias > 0;
+        if (regime === 'dovish') return b.bias < 0;
+        if (regime === 'shifting') return b.toneShift !== 'Unchanged';
+        return true;
+      }).sort((a, b) => b.bias - a.bias);
+
+      tbody.innerHTML = filtered.map(b => {
+        const scoreColor = b.bias > 0 ? 'text-emerald-400' : b.bias < 0 ? 'text-rose-400' : 'text-slate-300';
+        const cpiIcon = b.cpiDir === 'up' ? 'trending-up' : b.cpiDir === 'down' ? 'trending-down' : 'minus';
+        const cpiColor = b.cpiDir === 'up' ? 'text-amber-400' : b.cpiDir === 'down' ? 'text-cyan-400' : 'text-slate-400';
+
+        const laborBadge = b.laborStatus === 'Tight'
+          ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+          : b.laborStatus === 'Cracking'
+            ? 'bg-rose-500/10 text-rose-400 border-rose-500/30'
+            : 'bg-amber-500/10 text-amber-400 border-amber-500/30';
+
+        const toneBadge = b.toneShift === 'More Hawkish'
+          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+          : b.toneShift === 'More Dovish'
+            ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+            : 'bg-slate-700/40 text-slate-300 border-slate-600/40';
+
+        return `
+          <tr class="hover:bg-terminal-hover/50 transition-colors">
+            <!-- Currency & Bank -->
+            <td class="py-3.5 px-4">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-terminal-card border border-terminal-border flex items-center justify-center font-mono font-bold text-xs text-white">
+                  ${b.ccy}
+                </div>
+                <div>
+                  <div class="font-semibold text-white">${b.bank}</div>
+                  <div class="text-[11px] text-slate-400">${b.fullName}</div>
+                </div>
+              </div>
+            </td>
+
+            <!-- Spot Rate -->
+            <td class="py-3.5 px-3 font-mono font-bold text-white">
+              ${b.rate.toFixed(2)}%
+            </td>
+
+            <!-- Last Decision -->
+            <td class="py-3.5 px-3 font-mono text-slate-300">
+              ${b.lastDecision}
+            </td>
+
+            <!-- Interactive Bias Slider -->
+            <td class="py-3.5 px-4">
+              <div class="flex items-center gap-2.5">
+                <input
+                  type="range"
+                  min="-5"
+                  max="5"
+                  step="0.5"
+                  value="${b.bias}"
+                  oninput="updateBankBias('${b.ccy}', this.value)"
+                  class="bias-slider w-28 sm:w-32"
+                />
+                <span class="font-mono font-bold text-xs w-10 text-right ${scoreColor}">
+                  ${b.bias > 0 ? '+' : ''}${b.bias.toFixed(1)}
+                </span>
+              </div>
+            </td>
+
+            <!-- Next 2 Meetings Expectation -->
+            <td class="py-3.5 px-3 font-mono text-slate-200">
+              ${b.next2Meetings}
+            </td>
+
+            <!-- Inflation (CPI) -->
+            <td class="py-3.5 px-3 font-mono">
+              <div class="inline-flex items-center gap-1 ${cpiColor}">
+                <span>${b.cpi}</span>
+                <i data-lucide="${cpiIcon}" class="w-3.5 h-3.5"></i>
+              </div>
+            </td>
+
+            <!-- Labor Market Status -->
+            <td class="py-3.5 px-3">
+              <div class="flex flex-col gap-1">
+                <span class="font-mono text-slate-300 text-[11px]">Unemp: ${b.unemp}</span>
+                <select onchange="updateLaborStatus('${b.ccy}', this.value)" class="px-2 py-0.5 rounded border text-[11px] font-medium bg-transparent cursor-pointer focus:outline-none ${laborBadge}">
+                  <option value="Tight" class="bg-terminal-panel text-emerald-400" ${b.laborStatus === 'Tight' ? 'selected' : ''}>Tight</option>
+                  <option value="Cooling" class="bg-terminal-panel text-amber-400" ${b.laborStatus === 'Cooling' ? 'selected' : ''}>Cooling</option>
+                  <option value="Cracking" class="bg-terminal-panel text-rose-400" ${b.laborStatus === 'Cracking' ? 'selected' : ''}>Cracking</option>
+                </select>
+              </div>
+            </td>
+
+            <!-- Forward Guidance & Tone Shift -->
+            <td class="py-3.5 px-4">
+              <div class="space-y-1.5">
+                <span class="inline-block px-2 py-0.5 rounded border text-[10px] font-mono font-semibold ${toneBadge}">
+                  ${b.toneShift}
+                </span>
+                <p class="text-[11px] text-slate-400 leading-snug line-clamp-2" title="${b.quote}">
+                  "${b.quote}"
+                </p>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function updateBankBias(ccy, newVal) {
+      const bank = banksState.find(b => b.ccy === ccy);
+      if (!bank) return;
+      bank.bias = parseFloat(newVal);
+      // Automatically adjust 6m projected rate trajectory dynamically based on bias
+      bank.projected6mRate = Math.max(0, Number((bank.rate + (bank.bias * 0.15)).toFixed(2)));
+      saveState();
+      updateKPIs();
+      renderSpectrumChart();
+      renderScreener();
+      renderMatrix();
+      if (activeDrawerPair) {
+        openPairDrawer(activeDrawerPair, true);
+      }
+    }
+
+    function updateLaborStatus(ccy, newStatus) {
+      const bank = banksState.find(b => b.ccy === ccy);
+      if (!bank) return;
+      bank.laborStatus = newStatus;
+      saveState();
+      renderMatrix();
+      showToast(`${bank.bank} (${ccy}) labor regime updated to "${newStatus}"`, 'info');
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. PAIR DEEP-DIVE DRAWER & TECHNICAL TIMING CHECKLIST
+    // -------------------------------------------------------------------------
+    function openTopPairDrawer() {
+      const pairs = computeDivergencePairs();
+      if (pairs.length > 0) {
+        openPairDrawer(pairs[0].ticker);
+      }
+    }
+
+    function openPairDrawer(ticker, keepOpen = false) {
+      const pairs = computeDivergencePairs();
+      const pair = pairs.find(p => p.ticker === ticker);
+      if (!pair) return;
+
+      activeDrawerPair = ticker;
+      if (!checklistState[ticker]) {
+        checklistState[ticker] = {
+          htfTrend: false,
+          srFlip: false,
+          priceAction: false,
+          dataCheck: false,
+          stopPips: 35,
+          targetPips: 125
+        };
+      }
+
+      const cs = checklistState[ticker];
+      const rrRatio = cs.stopPips > 0 ? (cs.targetPips / cs.stopPips).toFixed(1) : '0.0';
+      const isLong = pair.direction === 'LONG';
+
+      const dirBadge = document.getElementById('drawer-direction-badge');
+      dirBadge.textContent = pair.direction;
+      dirBadge.className = isLong
+        ? 'px-2.5 py-1 rounded-md font-mono font-bold text-xs bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
+        : 'px-2.5 py-1 rounded-md font-mono font-bold text-xs bg-rose-500/20 text-rose-400 border border-rose-500/40';
+
+      document.getElementById('drawer-pair-title').textContent = pair.ticker;
+      document.getElementById('drawer-pair-subtitle').textContent =
+        `Long ${pair.strongBank.ccy} (${pair.strongBank.bank}) vs. Short ${pair.weakBank.ccy} (${pair.weakBank.bank}) · Spread: ${pair.spread.toFixed(1)} pts`;
+
+      const maxRate = Math.max(pair.strongBank.rate, pair.strongBank.projected6mRate, pair.weakBank.rate, pair.weakBank.projected6mRate, 5.5);
+
+      document.getElementById('drawer-content').innerHTML = `
+        <!-- 1. Macro Divergence Thesis -->
+        <div class="bg-terminal-card border border-terminal-border rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-mono uppercase tracking-wider text-cyan-400 font-semibold">1. Fundamental Divergence Thesis</h4>
+            ${pair.isExpectationFlip ? `<span class="px-2 py-0.5 rounded text-[10px] font-mono bg-amber-500/15 text-amber-300 border border-amber-500/30">EXPECTATIONS &gt; SPOT RATE</span>` : ''}
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            <strong class="text-emerald-400">${pair.strongBank.bank} (${pair.strongBank.ccy})</strong> holds a forward bias of <span class="font-mono text-white">+${pair.strongBank.bias.toFixed(1)}</span> (${pair.strongBank.next2Meetings}) backed by ${pair.strongBank.cpi} CPI and a <span class="text-white">${pair.strongBank.laborStatus.toLowerCase()}</span> labor market.
+            Meanwhile, <strong class="text-rose-400">${pair.weakBank.bank} (${pair.weakBank.ccy})</strong> sits at <span class="font-mono text-white">${pair.weakBank.bias.toFixed(1)}</span> (${pair.weakBank.next2Meetings}) with ${pair.weakBank.cpi} CPI and <span class="text-white">${pair.weakBank.laborStatus.toLowerCase()}</span> employment conditions.
+          </p>
+
+          <!-- Forward Rate Trajectory Visual -->
+          <div class="pt-2 border-t border-terminal-border/70 grid grid-cols-2 gap-4">
+            <div class="p-3 rounded-lg bg-terminal-bg border border-emerald-500/20">
+              <div class="text-[11px] text-emerald-400 font-semibold mb-1">LONG LEG: ${pair.strongBank.ccy} (${pair.strongBank.bank})</div>
+              <div class="flex justify-between text-xs font-mono text-slate-300 mb-1.5">
+                <span>Spot: ${pair.strongBank.rate.toFixed(2)}%</span>
+                <span>6M Exp: <strong class="text-emerald-400">${pair.strongBank.projected6mRate.toFixed(2)}%</strong></span>
+              </div>
+              <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                <div style="width: ${(pair.strongBank.projected6mRate / maxRate) * 100}%" class="h-full bg-emerald-400 rounded-full"></div>
+              </div>
+            </div>
+
+            <div class="p-3 rounded-lg bg-terminal-bg border border-rose-500/20">
+              <div class="text-[11px] text-rose-400 font-semibold mb-1">SHORT LEG: ${pair.weakBank.ccy} (${pair.weakBank.bank})</div>
+              <div class="flex justify-between text-xs font-mono text-slate-300 mb-1.5">
+                <span>Spot: ${pair.weakBank.rate.toFixed(2)}%</span>
+                <span>6M Exp: <strong class="text-rose-400">${pair.weakBank.projected6mRate.toFixed(2)}%</strong></span>
+              </div>
+              <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                <div style="width: ${(pair.weakBank.projected6mRate / maxRate) * 100}%" class="h-full bg-rose-400 rounded-full"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Technical Execution Timing Checklist (Never Chase) -->
+        <div class="bg-terminal-card border border-terminal-border rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-mono uppercase tracking-wider text-emerald-400 font-semibold">2. Technical Timing Gatekeeper (Anti-Chase Protocol)</h4>
+            <span id="checklist-progress-badge" class="text-xs font-mono text-slate-400">
+              ${[cs.htfTrend, cs.srFlip, cs.priceAction, cs.dataCheck].filter(Boolean).length}/4 Confirmed
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400">Fundamentals give direction; technical structure gives asymmetric entry. Confirm all 4 rules before execution:</p>
+
+          <div class="space-y-2 text-xs">
+            <label class="flex items-start gap-3 p-2.5 rounded-lg bg-terminal-bg border border-terminal-border cursor-pointer hover:border-slate-600">
+              <input type="checkbox" ${cs.htfTrend ? 'checked' : ''} onchange="togglePairCheck('${ticker}', 'htfTrend')" class="mt-0.5 accent-emerald-500">
+              <div>
+                <div class="font-medium text-white">Higher-Timeframe (4H / Daily) Market Structure Alignment</div>
+                <div class="text-[11px] text-slate-400">Price structure confirms ${isLong ? 'higher highs & higher lows' : 'lower highs & lower lows'} in direction of macro bias.</div>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-3 p-2.5 rounded-lg bg-terminal-bg border border-terminal-border cursor-pointer hover:border-slate-600">
+              <input type="checkbox" ${cs.srFlip ? 'checked' : ''} onchange="togglePairCheck('${ticker}', 'srFlip')" class="mt-0.5 accent-emerald-500">
+              <div>
+                <div class="font-medium text-white">Pullback to Clean Support/Resistance Flip Zone</div>
+                <div class="text-[11px] text-slate-400">Not chasing mid-impulse; waiting for retest of broken structure or right-shoulder neckline.</div>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-3 p-2.5 rounded-lg bg-terminal-bg border border-terminal-border cursor-pointer hover:border-slate-600">
+              <input type="checkbox" ${cs.priceAction ? 'checked' : ''} onchange="togglePairCheck('${ticker}', 'priceAction')" class="mt-0.5 accent-emerald-500">
+              <div>
+                <div class="font-medium text-white">Price Action Confirmation Candle</div>
+                <div class="text-[11px] text-slate-400">Rejection pin bar or strong ${isLong ? 'bullish' : 'bearish'} engulfing close at the key zone.</div>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-3 p-2.5 rounded-lg bg-terminal-bg border border-terminal-border cursor-pointer hover:border-slate-600">
+              <input type="checkbox" ${cs.dataCheck ? 'checked' : ''} onchange="togglePairCheck('${ticker}', 'dataCheck')" class="mt-0.5 accent-emerald-500">
+              <div>
+                <div class="font-medium text-white">Upcoming CPI / Labor Calendar Clear</div>
+                <div class="text-[11px] text-slate-400">Verified no tier-1 ${pair.strongBank.ccy} or ${pair.weakBank.ccy} jobs/CPI release within next 2 hours.</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- 3. Asymmetric R:R Position Planner -->
+        <div class="bg-terminal-card border border-terminal-border rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-mono uppercase tracking-wider text-amber-400 font-semibold">3. Asymmetric Risk-to-Reward Planner</h4>
+            <span class="text-xs font-mono px-2 py-0.5 rounded ${Number(rrRatio) >= 3 ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'}">
+              1 : ${rrRatio} R:R ${Number(rrRatio) >= 3 ? '✓ TARGET MET' : '(AIM ≥ 1:3)'}
+            </span>
+          </div>
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div>
+              <label class="block text-slate-400 mb-1">Stop Loss Distance (Pips)</label>
+              <input type="number" min="5" value="${cs.stopPips}" oninput="updatePairRR('${ticker}', 'stopPips', this.value)" class="w-full bg-terminal-bg border border-terminal-border rounded-lg px-3 py-2 font-mono text-white focus:outline-none focus:border-amber-500">
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">Swing Target Distance (Pips)</label>
+              <input type="number" min="10" value="${cs.targetPips}" oninput="updatePairRR('${ticker}', 'targetPips', this.value)" class="w-full bg-terminal-bg border border-terminal-border rounded-lg px-3 py-2 font-mono text-white focus:outline-none focus:border-amber-500">
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Thesis Invalidation Triggers -->
+        <div class="bg-rose-950/20 border border-rose-500/30 rounded-xl p-4 space-y-2">
+          <h4 class="text-xs font-mono uppercase tracking-wider text-rose-400 font-semibold flex items-center gap-1.5">
+            <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
+            4. Fundamental Thesis Invalidation Triggers
+          </h4>
+          <ul class="text-xs text-slate-300 space-y-1.5 list-disc pl-4">
+            <li><strong class="text-white">${pair.strongBank.bank} (${pair.strongBank.ccy}):</strong> ${pair.strongBank.invalidation}</li>
+            <li><strong class="text-white">${pair.weakBank.bank} (${pair.weakBank.ccy}):</strong> ${pair.weakBank.invalidation}</li>
+          </ul>
+        </div>
+      `;
+
+      if (!keepOpen) {
+        document.getElementById('pair-drawer-backdrop').classList.remove('hidden');
+        document.getElementById('pair-drawer').classList.remove('translate-x-full');
+      }
+      lucide.createIcons();
+    }
+
+    function closePairDrawer() {
+      activeDrawerPair = null;
+      document.getElementById('pair-drawer-backdrop').classList.add('hidden');
+      document.getElementById('pair-drawer').classList.add('translate-x-full');
+    }
+
+    function togglePairCheck(ticker, field) {
+      if (!checklistState[ticker]) return;
+      checklistState[ticker][field] = !checklistState[ticker][field];
+      saveChecklistState();
+      openPairDrawer(ticker, true);
+    }
+
+    function updatePairRR(ticker, field, val) {
+      if (!checklistState[ticker]) return;
+      checklistState[ticker][field] = Math.max(1, Number(val));
+      saveChecklistState();
+      openPairDrawer(ticker, true);
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. TAB 2: AI WEEKLY PROMPT BUILDER & SCENARIO SYNC
+    // -------------------------------------------------------------------------
+    function initPromptToggles() {
+      const container = document.getElementById('prompt-bank-toggles');
+      container.innerHTML = banksState.map(b => {
+        const active = selectedPromptBanks.includes(b.bank);
+        return `
+          <button onclick="togglePromptBank('${b.bank}')" class="px-2.5 py-1 rounded-lg text-xs font-mono border transition-all ${active ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50' : 'bg-terminal-card text-slate-400 border-terminal-border hover:text-slate-200'}">
+            ${b.bank} (${b.ccy})
+          </button>
+        `;
+      }).join('');
+    }
+
+    function togglePromptBank(bankName) {
+      if (selectedPromptBanks.includes(bankName)) {
+        if (selectedPromptBanks.length === 1) return;
+        selectedPromptBanks = selectedPromptBanks.filter(b => b !== bankName);
+      } else {
+        selectedPromptBanks.push(bankName);
+      }
+      initPromptToggles();
+      generateAIPrompt();
+    }
+
+    function generateAIPrompt() {
+      const incGuidance = document.getElementById('chk-guidance').checked;
+      const incPricing = document.getElementById('chk-pricing').checked;
+      const incMacro3m = document.getElementById('chk-macro3m').checked;
+      const incJson = document.getElementById('chk-json').checked;
+
+      let prompt = `Act as an institutional G10 FX macro strategist. Audit the current monetary policy stance and forward trajectory for the following central banks: ${selectedPromptBanks.join(', ')}.\n\n`;
+      prompt += `For each central bank, provide:\n`;
+      prompt += `1. Current policy interest rate (%) and the exact action taken at the most recent policy meeting (Hike, Hold, or Cut + bps).\n`;
+      if (incGuidance) {
+        prompt += `2. Key forward-guidance quotes from the latest statement/press conference, explicitly flagging whether the tone shifted More Hawkish, Unchanged, or More Dovish compared to the prior meeting.\n`;
+      }
+      if (incPricing) {
+        prompt += `3. Forward rate expectations priced by OIS / interest rate futures over the next 2 meetings (focus on expected trajectory, not just current spot rates).\n`;
+      }
+      if (incMacro3m) {
+        prompt += `4. A concise 3-month trend check on the two core rate drivers: Inflation (headline & core CPI YoY direction) and the Labor Market (unemployment rate trend: Tight, Cooling, or Cracking).\n`;
+      }
+      prompt += `\nFinally, rank all selected currencies from Most Dovish (-5.0) to Most Hawkish (+5.0) and highlight the top 3 FX currency pairs with the widest monetary policy divergence.`;
+
+      if (incJson) {
+        prompt += `\n\nAppend a valid JSON array at the end formatted with keys: [{"ccy": "AUD", "rate": 4.80, "bias": -2.5, "next2Meetings": "-25 to -50 bps", "cpi": "2.8%", "unemp": "4.9%", "laborStatus": "Cracking", "toneShift": "More Dovish", "quote": "..."}] so I can sync it directly into my divergence terminal.`;
+      }
+
+      document.getElementById('ai-prompt-output').value = prompt;
+    }
+
+    function copyPromptText() {
+      const textarea = document.getElementById('ai-prompt-output');
+      textarea.select();
+      document.execCommand('copy');
+      showToast('Weekly AI Central Bank Prompt copied to clipboard!', 'success');
+    }
+
+    function loadCurrentJsonToEditor() {
+      const compact = banksState.map(({ ccy, bank, rate, bias, next2Meetings, cpi, unemp, laborStatus, toneShift, quote }) => ({
+        ccy, bank, rate, bias, next2Meetings, cpi, unemp, laborStatus, toneShift, quote
+      }));
+      document.getElementById('json-sync-input').value = JSON.stringify(compact, null, 2);
+    }
+
+    function applyJsonUpdate() {
+      const raw = document.getElementById('json-sync-input').value.trim();
+      if (!raw) {
+        showToast('Please paste valid JSON data first.', 'error');
+        return;
+      }
+      try {
+        const updates = JSON.parse(raw);
+        if (!Array.isArray(updates)) throw new Error('JSON must be an array of central bank objects.');
+        let count = 0;
+        updates.forEach(item => {
+          const target = banksState.find(b => b.ccy === item.ccy || b.bank === item.bank);
+          if (target) {
+            if (typeof item.rate === 'number') target.rate = item.rate;
+            if (typeof item.bias === 'number') {
+              target.bias = Math.max(-5, Math.min(5, item.bias));
+              target.projected6mRate = Math.max(0, Number((target.rate + (target.bias * 0.15)).toFixed(2)));
+            }
+            if (item.next2Meetings) target.next2Meetings = item.next2Meetings;
+            if (item.cpi) target.cpi = item.cpi;
+            if (item.unemp) target.unemp = item.unemp;
+            if (item.laborStatus) target.laborStatus = item.laborStatus;
+            if (item.toneShift) target.toneShift = item.toneShift;
+            if (item.quote) target.quote = item.quote;
+            count++;
+          }
+        });
+        saveState();
+        renderAll();
+        showToast(`Synced ${count} central bank profiles & recalculated FX divergence!`, 'success');
+      } catch (err) {
+        showToast(`Invalid JSON format: ${err.message}`, 'error');
+      }
+    }
+
+    function applyScenario(type) {
+      if (type === 'rba-crack') {
+        const aud = banksState.find(b => b.ccy === 'AUD');
+        const nzd = banksState.find(b => b.ccy === 'NZD');
+        if (aud) {
+          aud.rate = 4.80;
+          aud.bias = -3.0;
+          aud.projected6mRate = 3.80;
+          aud.unemp = '4.9%';
+          aud.laborStatus = 'Cracking';
+          aud.toneShift = 'More Dovish';
+          aud.next2Meetings = '-50 bps';
+          aud.quote = 'Weak Oct/Nov jobs reports push unemployment to 4.9%; market prices out hikes and prices in cuts.';
+        }
+        if (nzd) {
+          nzd.rate = 2.75;
+          nzd.bias = 4.0;
+          nzd.projected6mRate = 3.50;
+          nzd.toneShift = 'More Hawkish';
+        }
+        showToast('Applied RBA Labor Crack Scenario: AUD/NZD bearish divergence widened!', 'success');
+      } else if (type === 'boj-hike') {
+        const jpy = banksState.find(b => b.ccy === 'JPY');
+        if (jpy) {
+          jpy.rate = 1.00;
+          jpy.bias = 4.5;
+          jpy.projected6mRate = 1.50;
+          jpy.cpi = '2.9%';
+          jpy.cpiDir = 'up';
+          jpy.toneShift = 'More Hawkish';
+          jpy.next2Meetings = '+25 to +50 bps';
+          jpy.quote = 'Broadening wage-price momentum compels Board to accelerate policy normalization.';
+        }
+        showToast('Applied BoJ Hawkish Pivot: JPY now top hawkish currency!', 'success');
+      } else if (type === 'fed-reaccel') {
+        const usd = banksState.find(b => b.ccy === 'USD');
+        if (usd) {
+          usd.rate = 4.25;
+          usd.bias = 3.5;
+          usd.projected6mRate = 4.50;
+          usd.cpi = '3.4%';
+          usd.cpiDir = 'up';
+          usd.toneShift = 'More Hawkish';
+          usd.next2Meetings = 'Hold / +25 bps risk';
+          usd.quote = 'Re-accelerating Core CPI rules out near-term easing and puts tightening back on the table.';
+        }
+        showToast('Applied US Sticky CPI Scenario: USD hawkish divergence boosted!', 'success');
+      }
+      saveState();
+      renderAll();
+      loadCurrentJsonToEditor();
+      switchTab('overview');
+    }
+
+    function resetToBaseline() {
+      banksState = JSON.parse(JSON.stringify(BASELINE_BANKS));
+      saveState();
+      renderAll();
+      loadCurrentJsonToEditor();
+      showToast('Terminal reset to baseline G10 macro regime.', 'info');
+    }
+
+    // -------------------------------------------------------------------------
+    // 9. TAB 3: CATALYST & INVALIDATION WATCHLIST
+    // -------------------------------------------------------------------------
+    function renderCatalysts() {
+      const filter = document.getElementById('catalyst-ccy-filter').value;
+      const grid = document.getElementById('catalyst-grid');
+
+      const items = filter === 'ALL'
+        ? CATALYST_EVENTS
+        : CATALYST_EVENTS.filter(c => c.ccy === filter);
+
+      grid.innerHTML = items.map(item => {
+        const bank = banksState.find(b => b.ccy === item.ccy);
+        const bias = bank ? bank.bias : 0;
+        const badgeClass = bias > 0
+          ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+          : 'bg-rose-500/15 text-rose-400 border-rose-500/30';
+
+        return `
+          <div class="bg-terminal-card border border-terminal-border rounded-xl p-4 flex flex-col justify-between space-y-3">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="px-2 py-0.5 rounded font-mono font-bold text-xs border ${badgeClass}">${item.ccy} · ${item.bank}</span>
+                <span class="text-[11px] font-mono text-slate-400">${item.timing}</span>
+              </div>
+              <h3 class="text-sm font-semibold text-white">${item.event}</h3>
+              <div class="text-xs font-mono text-cyan-400 mt-1">Consensus: ${item.consensus}</div>
+            </div>
+
+            <div class="space-y-2 pt-2 border-t border-terminal-border/70 text-[11px] leading-relaxed">
+              <div class="p-2 rounded-lg bg-emerald-950/20 border border-emerald-500/20 text-slate-300">
+                <strong class="text-emerald-400 block mb-0.5">✓ Thesis Confirmation:</strong>
+                ${item.confirmPrint}
+              </div>
+              <div class="p-2 rounded-lg bg-rose-950/20 border border-rose-500/20 text-slate-300">
+                <strong class="text-rose-400 block mb-0.5">✕ Thesis Invalidation:</strong>
+                ${item.invalidatePrint}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // -------------------------------------------------------------------------
+    // 10. NAVIGATION, MODALS & TOAST NOTIFICATIONS
+    // -------------------------------------------------------------------------
+    function switchTab(tabName) {
+      ['overview', 'ai-workflow', 'catalysts'].forEach(t => {
+        const view = document.getElementById(`view-${t}`);
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === tabName) {
+          view.classList.remove('hidden');
+          btn.classList.add('bg-terminal-card', 'text-white', 'shadow-sm', 'border', 'border-slate-700/60');
+          btn.classList.remove('text-slate-400');
+        } else {
+          view.classList.add('hidden');
+          btn.classList.remove('bg-terminal-card', 'text-white', 'shadow-sm', 'border', 'border-slate-700/60');
+          btn.classList.add('text-slate-400');
+        }
+      });
+    }
+
+    function openRulebookModal() {
+      const m = document.getElementById('rulebook-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeRulebookModal() {
+      const m = document.getElementById('rulebook-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = type === 'success'
+        ? 'bg-emerald-950/90 border-emerald-500/50 text-emerald-200'
+        : type === 'error'
+          ? 'bg-rose-950/90 border-rose-500/50 text-rose-200'
+          : 'bg-terminal-card/95 border-cyan-500/50 text-slate-200';
+
+      toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-xl text-xs font-medium flex items-center gap-2 transition-all duration-300 ${colors}`;
+      toast.innerHTML = `<span>${message}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // -------------------------------------------------------------------------
+    // 11. SHARED GROUP FEEDS, EXPORT & PASSCODE GATE
+    // -------------------------------------------------------------------------
+    async function loadRemoteJson(silent = false) {
+      const url = document.getElementById('remote-json-url').value.trim();
+      if (!url) { if (!silent) showToast('Enter a valid JSON feed URL.', 'error'); return; }
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        const arr = Array.isArray(data) ? data : data.banks;
+        if (!Array.isArray(arr)) throw new Error('Expected JSON array or {"banks": [...]}');
+        let count = 0;
+        arr.forEach(item => {
+          const target = banksState.find(b => b.ccy === item.ccy || b.bank === item.bank);
+          if (target) {
+            Object.assign(target, item);
+            count++;
+          }
+        });
+        safeSet('macroflow_json_url', url);
+        saveState();
+        renderAll();
+        if (!silent) showToast(`Synced ${count} banks from remote JSON!`, 'success');
+      } catch (err) {
+        if (!silent) showToast('Remote JSON error: ' + err.message, 'error');
+      }
+    }
+
+    async function loadSheetCsv(silent = false) {
+      const url = document.getElementById('sheet-csv-url').value.trim();
+      if (!url) { if (!silent) showToast('Enter a published Google Sheets CSV URL.', 'error'); return; }
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const text = await res.text();
+        const lines = text.trim().split(/\r?\n/);
+        if (lines.length < 2) throw new Error('CSV has no data rows.');
+        const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+        const idx = name => headers.indexOf(name);
+        let count = 0;
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].split(',').map(c => c.trim());
+          const ccy = cols[idx('ccy')]?.toUpperCase();
+          const b = banksState.find(x => x.ccy === ccy);
+          if (b) {
+            const r = parseFloat(cols[idx('rate')]); if (!isNaN(r)) b.rate = r;
+            const bi = parseFloat(cols[idx('bias')]); if (!isNaN(bi)) { b.bias = Math.max(-5, Math.min(5, bi)); b.projected6mRate = Math.max(0, Number((b.rate + b.bias * 0.15).toFixed(2))); }
+            if (idx('next2meetings') >= 0 && cols[idx('next2meetings')]) b.next2Meetings = cols[idx('next2meetings')];
+            if (idx('cpi') >= 0 && cols[idx('cpi')]) b.cpi = cols[idx('cpi')];
+            if (idx('unemp') >= 0 && cols[idx('unemp')]) b.unemp = cols[idx('unemp')];
+            if (idx('laborstatus') >= 0 && cols[idx('laborstatus')]) b.laborStatus = cols[idx('laborstatus')];
+            if (idx('toneshift') >= 0 && cols[idx('toneshift')]) b.toneShift = cols[idx('toneshift')];
+            count++;
+          }
+        }
+        safeSet('macroflow_sheet_url', url);
+        saveState();
+        renderAll();
+        if (!silent) showToast(`Synced ${count} banks from Google Sheet!`, 'success');
+      } catch (err) {
+        if (!silent) showToast('Google Sheet sync error: ' + err.message, 'error');
+      }
+    }
+
+    function exportMacroJson() {
+      const blob = new Blob([JSON.stringify({ updatedAt: new Date().toISOString(), banks: banksState }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'macro-data.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast('Exported macro-data.json', 'success');
+    }
+
+    function copyGitHubAction() {
+      const yml = `name: Update MACRO//FLOW Data\non:\n  schedule:\n    - cron: '0 */6 * * *'\n  workflow_dispatch:\njobs:\n  sync:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - name: Fetch Live FX Snapshot\n        run: curl -s "https://api.frankfurter.dev/v1/latest?base=USD" -o data/fx-latest.json\n      - name: Commit Data\n        run: |\n          git config user.name "macro-bot"\n          git config user.email "bot@users.noreply.github.com"\n          git add data/ && git diff --quiet && git diff --staged --quiet || (git commit -m "chore: update macro feed" && git push)`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(yml).then(() => showToast('GitHub Actions workflow copied!', 'success'));
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = yml;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast('GitHub Actions workflow copied!', 'success');
+      }
+    }
+
+    function togglePasscodeGate(enabled) {
+      safeSet('macroflow_gate_enabled', String(enabled));
+      showToast(enabled ? 'Group passcode gate enabled.' : 'Group passcode gate disabled.', 'info');
+    }
+
+    function saveGroupPasscode() {
+      const p = document.getElementById('group-passcode-input').value.trim();
+      if (!p) return showToast('Passcode cannot be empty.', 'error');
+      safeSet('macroflow_gate_pass', p);
+      showToast('Group passcode saved.', 'success');
+    }
+
+    function unlockAccessGate(e) {
+      e.preventDefault();
+      const entered = document.getElementById('access-gate-input').value;
+      const expected = safeGet('macroflow_gate_pass', 'MACROFLOW2026');
+      if (entered === expected) {
+        const ov = document.getElementById('access-gate-overlay');
+        ov.classList.add('hidden');
+        ov.classList.remove('flex');
+      } else {
+        document.getElementById('access-gate-error').classList.remove('hidden');
+      }
+    }
+
+    // Boot application on load
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
