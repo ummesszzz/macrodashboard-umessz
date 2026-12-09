@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-08T17:44:10Z",
+  "updatedAt": "2026-12-09T03:18:43Z",
   "fxUsdBase": {
     "AUD": 1.5202,
     "BRL": 5.7637,
@@ -138,10 +138,10 @@
       "ccy": "NZD",
       "bank": "RBNZ",
       "fullName": "Reserve Bank of New Zealand",
-      "rate": 2.75,
-      "projected6mRate": 2.75,
+      "rate": 3.0,
+      "projected6mRate": 3.08,
       "lastDecision": "Hike +25 bps (Sep)",
-      "bias": 0.0,
+      "bias": 0.5,
       "next2Meetings": "Hold / Watch",
       "cpi": "3.7%",
       "cpiDir": "up",
