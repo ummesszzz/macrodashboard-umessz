@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-18T21:38:58Z",
+  "updatedAt": "2026-12-19T04:00:38Z",
   "fxUsdBase": {
     "AUD": 1.546,
     "BRL": 5.6756,
@@ -104,16 +104,16 @@
       "ccy": "JPY",
       "bank": "BoJ",
       "fullName": "Bank of Japan",
-      "rate": 1.25,
-      "projected6mRate": 1.02,
+      "rate": 1.5,
+      "projected6mRate": 1.35,
       "lastDecision": "Hike +25 bps (Sep)",
-      "bias": -1.5,
+      "bias": -1.0,
       "next2Meetings": "61-95% Hike (Dec 17)",
       "cpi": "N/A",
       "cpiDir": "flat",
       "unemp": "N/A",
       "laborStatus": "Tight",
-      "toneShift": "More Dovish",
+      "toneShift": "Unchanged",
       "quote": "Second 25 bps hike of 2026 brought policy rate to 1.25% with further normalization priced.",
       "invalidation": "BoJ delays Dec 17 hike or signals terminal rate cap at 1.25%."
     },
