@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-22T00:05:58Z",
+  "updatedAt": "2026-12-22T13:33:44Z",
   "fxUsdBase": {
     "AUD": 1.5426,
     "BRL": 5.6755,
@@ -160,7 +160,7 @@
       "lastDecision": "Hold (0.00% ZIRP)",
       "bias": -2.5,
       "next2Meetings": "0.00% Base (Dec 10)",
-      "cpi": "1.5%",
+      "cpi": "1.4%",
       "cpiDir": "flat",
       "unemp": "N/A",
       "laborStatus": "Cooling",
