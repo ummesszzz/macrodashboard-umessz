@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-23T22:37:15Z",
+  "updatedAt": "2026-12-24T05:01:23Z",
   "fxUsdBase": {
     "AUD": 1.5393,
     "BRL": 5.652,
@@ -70,8 +70,8 @@
       "ccy": "EUR",
       "bank": "ECB",
       "fullName": "European Central Bank",
-      "rate": 2.5,
-      "projected6mRate": 2.5,
+      "rate": 2.75,
+      "projected6mRate": 2.75,
       "lastDecision": "Hike +25 bps (Sep)",
       "bias": 0.0,
       "next2Meetings": "91% Hike (Dec 17)",
